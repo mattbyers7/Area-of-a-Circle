@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Why is a circle's area πr²?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:        #17223B;
+    --slate:      #5A6478;
+    --wedge-a:    #2E4A8F;
+    --wedge-b:    #9DB4DE;
+    --base-mark:  #0E7C6B;
+    --height-mark:#C2410C;
+    --paper:      #F7F6F2;
+    --card:       #FFFFFF;
+    --rule:       #DCD9D0;
+    --correct-bg: #ECF6F3;
+    --retry-bg:   #FBF0E9;
+
+    --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+    --body:    "Source Serif 4", Georgia, "Times New Roman", serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 40px 20px 80px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 660px; margin: 0 auto; }
+
+  /* ---------- masthead ---------- */
+
+  .eyebrow {
+    font-family: var(--display);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--slate);
+    margin: 0 0 14px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(28px, 6vw, 40px);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin: 0 0 16px;
+  }
+
+  h1 .var { font-family: var(--body); font-style: italic; font-weight: 600; }
+
+  .standfirst {
+    font-size: 18px;
+    color: var(--slate);
+    margin: 0 0 32px;
+    max-width: 52ch;
+  }
+
+  /* ---------- stage ---------- */
+
+  .stage {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 20px 20px 16px;
+    margin-bottom: 20px;
+  }
+
+  canvas { display: block; width: 100%; height: auto; }
+
+  .controls { margin-top: 14px; }
+
+  .control {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 0;
+  }
+
+  .control[hidden] { display: none; }
+
+  .control label {
+    font-family: var(--display);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--slate);
+    min-width: 74px;
+  }
+
+  .control output {
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    min-width: 42px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 22px;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 2px; background: var(--rule);
+  }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--rule); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px; margin-top: -7px;
+    border-radius: 50%;
+    background: var(--wedge-a);
+    border: 2px solid var(--card);
+    box-shadow: 0 0 0 1px var(--wedge-a);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--wedge-a); border: 2px solid var(--card);
+  }
+  input[type=range]:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+  /* ---------- signature: the assembling formula ---------- */
+
+  .formula {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 18px 16px;
+    margin-bottom: 20px;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    font-family: var(--body);
+    font-size: 24px;
+  }
+
+  .formula .lhs { font-style: italic; font-weight: 600; }
+  .formula .op  { color: var(--slate); font-size: 19px; }
+
+  .slot {
+    display: inline-block;
+    min-width: 54px;
+    text-align: center;
+    padding: 3px 10px;
+    border-bottom: 2px solid var(--rule);
+    color: var(--slate);
+    transition: color .35s ease, border-color .35s ease, transform .35s ease;
+  }
+  .slot.filled { transform: translateY(-2px); }
+  .slot.base.filled   { color: var(--base-mark);   border-bottom-color: var(--base-mark); }
+  .slot.height.filled { color: var(--height-mark); border-bottom-color: var(--height-mark); }
+  .slot .var { font-style: italic; }
+
+  .resolve {
+    width: 100%;
+    text-align: center;
+    padding-top: 14px;
+    margin-top: 12px;
+    border-top: 1px solid var(--rule);
+    font-size: 26px;
+    opacity: 0;
+    transition: opacity .5s ease;
+  }
+  .resolve.on { opacity: 1; }
+  .resolve .var { font-style: italic; font-weight: 600; }
+
+  /* ---------- steps ---------- */
+
+  .step {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 22px 24px;
+    margin-bottom: 14px;
+  }
+  .step[hidden] { display: none; }
+
+  .step-no {
+    font-family: var(--display);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--slate);
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .prompt { margin: 0 0 16px; }
+  .prompt .var { font-style: italic; }
+
+  .options { display: grid; gap: 8px; }
+
+  .opt {
+    font-family: var(--body);
+    font-size: 17px;
+    text-align: left;
+    padding: 12px 16px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--wedge-a); }
+  .opt:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .opt:disabled { cursor: default; opacity: .55; }
+  .opt.right { background: var(--correct-bg); border-color: var(--base-mark); opacity: 1; }
+  .opt.wrong { background: var(--retry-bg); border-color: var(--height-mark); opacity: 1; }
+  .opt .var { font-style: italic; }
+
+  .feedback {
+    margin-top: 14px;
+    padding-left: 14px;
+    border-left: 2px solid var(--rule);
+    color: var(--slate);
+    font-size: 16px;
+  }
+  .feedback[hidden] { display: none; }
+  .feedback.right { border-left-color: var(--base-mark); }
+  .feedback.wrong { border-left-color: var(--height-mark); }
+  .feedback .var { font-style: italic; }
+
+  .next {
+    font-family: var(--display);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    margin-top: 16px;
+    padding: 10px 20px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .next[hidden] { display: none; }
+  .next:hover { background: var(--wedge-a); }
+  .next:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .closing p { margin: 0 0 14px; }
+  .closing p:last-child { margin-bottom: 0; }
+  .closing .var { font-style: italic; }
+
+  details summary {
+    font-family: var(--display);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--wedge-a);
+    padding: 4px 0;
+  }
+  details summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  details p { margin-top: 10px; color: var(--slate); font-size: 16px; }
+
+  footer {
+    margin-top: 34px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--display);
+    font-size: 12px;
+    color: var(--slate);
+    line-height: 1.7;
+  }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Informal derivation &middot; Grade 7 geometry</p>
+  <h1>Why is a circle&rsquo;s area <span class="var">&pi;r</span><sup>2</sup>?</h1>
+  <p class="standfirst">You already use this formula. Here you&rsquo;ll rebuild it from a circle, a pair of scissors, and one good idea.</p>
+
+  <div class="stage">
+    <h2 class="sr-only">Interactive figure: a circle cut into equal sectors and rearranged into an approximate parallelogram</h2>
+    <canvas id="cv" role="img" aria-label="A circle divided into equal sectors. Use the sliders to change the number of sectors and to rearrange them into a parallelogram."></canvas>
+    <div class="controls">
+      <div class="control">
+        <label for="slices">Slices</label>
+        <input type="range" id="slices" min="4" max="32" step="2" value="8" />
+        <output id="slices-out" for="slices">8</output>
+      </div>
+      <div class="control" id="morph-row" hidden>
+        <label for="morph">Rearrange</label>
+        <input type="range" id="morph" min="0" max="100" step="1" value="0" />
+        <output id="morph-out" for="morph">0%</output>
+      </div>
+    </div>
+  </div>
+
+  <div class="formula" aria-live="polite">
+    <span class="lhs">A</span>
+    <span class="op">=</span>
+    <span class="slot base" id="slot-base">?</span>
+    <span class="op">&times;</span>
+    <span class="slot height" id="slot-height">?</span>
+    <div class="resolve" id="resolve">
+      <span class="var">A</span> = &pi;<span class="var">r</span> &times; <span class="var">r</span> = &pi;<span class="var">r</span><sup>2</sup>
+    </div>
+  </div>
+
+  <!-- 0 -->
+  <section class="step" id="s0">
+    <span class="step-no">Start</span>
+    <p class="prompt">Cut the circle into equal slices. Try 4, then 12, then 30. Nothing has been added or thrown away &mdash; the slices still hold exactly the area of the original circle.</p>
+    <button class="next" id="n0">Now rearrange them</button>
+  </section>
+
+  <!-- 1 -->
+  <section class="step" id="s1" hidden>
+    <span class="step-no">Step 1</span>
+    <p class="prompt">Drag <strong>Rearrange</strong> all the way to the right. The slices fan out and interlock, alternating point-up and point-down.</p>
+    <div class="feedback" id="f1" hidden>Now push <strong>Slices</strong> up to 30 and watch the bumpy edges flatten out.</div>
+    <button class="next" id="n1" hidden>Continue</button>
+  </section>
+
+  <!-- 2 -->
+  <section class="step" id="s2" hidden>
+    <span class="step-no">Step 2 &middot; Question</span>
+    <p class="prompt">As you use more and more slices, what shape is the rearranged figure approaching?</p>
+    <div class="options" id="o2"></div>
+    <div class="feedback" id="f2" hidden></div>
+    <button class="next" id="n2" hidden>Continue</button>
+  </section>
+
+  <!-- 3 -->
+  <section class="step" id="s3" hidden>
+    <span class="step-no">Step 3 &middot; Question</span>
+    <p class="prompt">The top and bottom edges of the parallelogram are the circle&rsquo;s arcs, split evenly between them. All the arcs together make the whole circumference, 2&pi;<span class="var">r</span>. So how long is just the <strong>base</strong>?</p>
+    <div class="options" id="o3"></div>
+    <div class="feedback" id="f3" hidden></div>
+    <button class="next" id="n3" hidden>Continue</button>
+  </section>
+
+  <!-- 4 -->
+  <section class="step" id="s4" hidden>
+    <span class="step-no">Step 4 &middot; Question</span>
+    <p class="prompt">Every slice still reaches from the centre of the circle out to its edge. What is the <strong>height</strong> of the parallelogram?</p>
+    <div class="options" id="o4"></div>
+    <div class="feedback" id="f4" hidden></div>
+    <button class="next" id="n4" hidden>Continue</button>
+  </section>
+
+  <!-- 5 -->
+  <section class="step closing" id="s5" hidden>
+    <span class="step-no">The result</span>
+    <p>A parallelogram&rsquo;s area is base &times; height. The base is &pi;<span class="var">r</span> and the height is <span class="var">r</span>, so the area is &pi;<span class="var">r</span><sup>2</sup> &mdash; and the slices always held the circle&rsquo;s area, so the circle&rsquo;s area is &pi;<span class="var">r</span><sup>2</sup> too.</p>
+    <details>
+      <summary>One loose end: it&rsquo;s never exactly a parallelogram. Does that matter?</summary>
+      <p>No, and this is the interesting part. With 8 slices the edges are visibly bumpy and the answer is only close. With 30 they are almost straight. Nothing ever makes them perfectly straight &mdash; but the gap shrinks as far as you like by slicing finer, and that is exactly what it means for the area to <em>be</em> &pi;<span class="var">r</span><sup>2</sup>. You have just used a limit without calling it one.</p>
+    </details>
+  </section>
+
+  <footer>
+    Built by Matthew Byers &middot; <a href="mailto:mattrbyers7@gmail.com" style="color: var(--wedge-a);">mattrbyers7@gmail.com</a><br>
+    Aligned to CCSS 7.G.B.4 &mdash; informal derivation of the relationship between circumference and area.
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var cv  = document.getElementById("cv");
+  var ctx = cv.getContext("2d");
+
+  var slicesEl = document.getElementById("slices");
+  var morphEl  = document.getElementById("morph");
+  var slicesOut = document.getElementById("slices-out");
+  var morphOut  = document.getElementById("morph-out");
+
+  var SAMPLES = 28;
+  var L = {};          // current layout
+  var reachedFullMorph = false;
+
+  // ---------- layout ----------
+
+  function computeLayout(cssWidth) {
+    if (cssWidth >= 560) {
+      return { W: 640, H: 300, R: 78, CX: 106, CY: 146, baseX: 300, baseY: 200, vertical: false };
+    }
+    return { W: 340, H: 400, R: 58, CX: 170, CY: 96, baseX: 62, baseY: 330, vertical: true };
+  }
+
+  function resize() {
+    var cssWidth = cv.parentNode.clientWidth;
+    L = computeLayout(cssWidth);
+    var dpr = window.devicePixelRatio || 1;
+    cv.width  = L.W * dpr;
+    cv.height = L.H * dpr;
+    cv.style.height = (L.H * (cssWidth / L.W)) + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  // ---------- geometry ----------
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // Sector as it sits in the circle: apex at centre, then sampled points along the arc.
+  function circlePts(idx, n) {
+    var step = (2 * Math.PI) / n;
+    var a0 = idx * step - Math.PI / 2;
+    var pts = [[L.CX, L.CY]];
+    for (var i = 0; i <= SAMPLES; i++) {
+      var a = a0 + step * (i / SAMPLES);
+      pts.push([L.CX + L.R * Math.cos(a), L.CY + L.R * Math.sin(a)]);
+    }
+    return pts;
+  }
+
+  // Same sector in its final position. Arc curvature is preserved, not flattened —
+  // that is the whole point: the edges only straighten because the arcs get shorter.
+  function targetPts(idx, n) {
+    var theta  = (2 * Math.PI) / n;
+    var arcLen = L.R * theta;
+    var sag    = L.R * Math.cos(theta / 2);
+    var up     = idx % 2 === 0;
+    var k      = Math.floor(idx / 2);
+    var pts    = [];
+    var i, frac, bulge;
+
+    if (up) {                                   // point up, arc along the bottom
+      pts.push([L.baseX + (k + 0.5) * arcLen, L.baseY - L.R]);
+      for (i = 0; i <= SAMPLES; i++) {
+        frac  = i / SAMPLES;
+        bulge = L.R * Math.cos((frac - 0.5) * theta) - sag;
+        pts.push([L.baseX + (k + frac) * arcLen, L.baseY + bulge]);
+      }
+    } else {                                    // point down, arc along the top
+      pts.push([L.baseX + (k + 1) * arcLen, L.baseY]);
+      for (i = 0; i <= SAMPLES; i++) {
+        frac  = i / SAMPLES;
+        bulge = L.R * Math.cos((frac - 0.5) * theta) - sag;
+        pts.push([L.baseX + (k + 0.5 + frac) * arcLen, L.baseY - L.R - bulge]);
+      }
+    }
+    return pts;
+  }
+
+  function fillShape(pts, colour) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = colour;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.7)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  function css(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  // ---------- draw ----------
+
+  function draw() {
+    var n = parseInt(slicesEl.value, 10);
+    var t = parseInt(morphEl.value, 10) / 100;
+
+    slicesOut.textContent = n;
+    morphOut.textContent  = Math.round(t * 100) + "%";
+
+    ctx.clearRect(0, 0, L.W, L.H);
+
+    var i, j, src, tgt, pts;
+    for (i = 0; i < n; i++) {
+      src = circlePts(i, n);
+      tgt = targetPts(i, n);
+      pts = [];
+      for (j = 0; j < src.length; j++) {
+        pts.push([lerp(src[j][0], tgt[j][0], t), lerp(src[j][1], tgt[j][1], t)]);
+      }
+      fillShape(pts, i % 2 === 0 ? css("--wedge-a") : css("--wedge-b"));
+    }
+
+    ctx.textAlign = "center";
+    ctx.font = "500 12px 'Space Grotesk', sans-serif";
+
+    if (t < 0.12) {
+      ctx.fillStyle = css("--slate");
+      ctx.fillText(n + " equal slices", L.CX, L.CY + L.R + 24);
+    }
+
+    if (t > 0.45) {
+      var span = Math.PI * L.R;                 // total arc length along the base
+      ctx.globalAlpha = Math.min(1, (t - 0.45) * 4);
+
+      ctx.strokeStyle = css("--base-mark");
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(L.baseX, L.baseY + 12);
+      ctx.lineTo(L.baseX + span, L.baseY + 12);
+      ctx.stroke();
+      ctx.fillStyle = css("--base-mark");
+      ctx.fillText("base = \u03C0r", L.baseX + span / 2, L.baseY + 30);
+
+      ctx.strokeStyle = css("--height-mark");
+      ctx.beginPath();
+      ctx.moveTo(L.baseX - 13, L.baseY);
+      ctx.lineTo(L.baseX - 13, L.baseY - L.R);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(L.baseX - 22, L.baseY - L.R / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = css("--height-mark");
+      ctx.fillText("height = r", 0, 0);
+      ctx.restore();
+
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // ---------- lesson flow ----------
+
+  var QUESTIONS = {
+    2: {
+      options: [
+        { html: "A triangle",      ok: false, note: "The figure has two long edges running side by side, not three edges meeting at corners. Slide back and forth once more and watch the top and bottom." },
+        { html: "A parallelogram", ok: true,  note: "Two long edges made of arcs, two slanted ends made of radii. With more slices those arc edges straighten out." },
+        { html: "A trapezoid",     ok: false, note: "Close in spirit, but the top and bottom edges here are the same length \u2014 each is made of half the arcs. That makes it a parallelogram." },
+        { html: "A smaller circle",ok: false, note: "Nothing was removed, but the slices were pulled apart and laid in a row. Drag <strong>Rearrange</strong> to 100% and look at the outline." }
+      ]
+    },
+    3: {
+      slot: "base",
+      fill: "\u03C0<span class='var'>r</span>",
+      options: [
+        { html: "2&pi;<span class='var'>r</span>",  ok: false, note: "That is <em>all</em> the arcs. Half of them face up along the top and half face down along the bottom, so the base gets only half." },
+        { html: "&pi;<span class='var'>r</span>",   ok: true,  note: "Half the circumference. The up-pointing slices contribute their arcs to the base, and they are exactly half the total." },
+        { html: "&pi;<span class='var'>r</span><sup>2</sup>", ok: false, note: "That is an area, not a length. The base is a distance you could measure with a ruler." },
+        { html: "<span class='var'>r</span>",       ok: false, note: "The radius is how <em>tall</em> the figure is. The base runs along the bottom and is built from arcs." }
+      ]
+    },
+    4: {
+      slot: "height",
+      fill: "<span class='var'>r</span>",
+      options: [
+        { html: "<span class='var'>r</span>",       ok: true,  note: "Each slice keeps its full radius, running from the old centre to the old edge. Standing them in a row makes that the height." },
+        { html: "2<span class='var'>r</span>",      ok: false, note: "That is the diameter, all the way across. Each slice only spans from the centre outward \u2014 half of that." },
+        { html: "&pi;<span class='var'>r</span>",   ok: false, note: "That is the base, along the bottom. The height is measured up the slanted side of a single slice." },
+        { html: "It depends on the number of slices", ok: false, note: "Try it \u2014 move <strong>Slices</strong> with <strong>Rearrange</strong> at 100%. The figure gets wider and thinner-toothed, but never taller or shorter." }
+      ]
+    }
+  };
+
+  function show(id) {
+    var el = document.getElementById(id);
+    el.hidden = false;
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function fillSlot(which, html) {
+    var el = document.getElementById("slot-" + which);
+    el.innerHTML = html;
+    el.classList.add("filled");
+    if (document.getElementById("slot-base").classList.contains("filled") &&
+        document.getElementById("slot-height").classList.contains("filled")) {
+      document.getElementById("resolve").classList.add("on");
+    }
+  }
+
+  function buildQuestion(step) {
+    var spec = QUESTIONS[step];
+    var box  = document.getElementById("o" + step);
+    var fb   = document.getElementById("f" + step);
+    var next = document.getElementById("n" + step);
+    var settled = false;
+
+    spec.options.forEach(function (opt) {
+      var b = document.createElement("button");
+      b.className = "opt";
+      b.type = "button";
+      b.innerHTML = opt.html;
+      b.addEventListener("click", function () {
+        if (settled) return;
+        fb.innerHTML = opt.note;
+        fb.hidden = false;
+        fb.className = "feedback " + (opt.ok ? "right" : "wrong");
+        b.classList.add(opt.ok ? "right" : "wrong");
+        if (opt.ok) {
+          settled = true;
+          Array.prototype.forEach.call(box.children, function (c) { c.disabled = true; });
+          if (spec.slot) fillSlot(spec.slot, spec.fill);
+          if (next) next.hidden = false;
+        }
+      });
+      box.appendChild(b);
+    });
+  }
+
+  [2, 3, 4].forEach(buildQuestion);
+
+  document.getElementById("n0").addEventListener("click", function () {
+    this.hidden = true;
+    document.getElementById("morph-row").hidden = false;
+    show("s1");
+  });
+
+  [[ "n1", "s2" ], [ "n2", "s3" ], [ "n3", "s4" ], [ "n4", "s5" ]].forEach(function (pair) {
+    var btn = document.getElementById(pair[0]);
+    if (btn) btn.addEventListener("click", function () { this.hidden = true; show(pair[1]); });
+  });
+
+  // ---------- wiring ----------
+
+  slicesEl.addEventListener("input", draw);
+  morphEl.addEventListener("input", function () {
+    draw();
+    if (!reachedFullMorph && parseInt(morphEl.value, 10) >= 96) {
+      reachedFullMorph = true;
+      document.getElementById("f1").hidden = false;
+      document.getElementById("n1").hidden = false;
+    }
+  });
+
+  window.addEventListener("resize", resize);
+  resize();
+})();
+</script>
+</body>
+</html>
